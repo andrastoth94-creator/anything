@@ -486,10 +486,6 @@ function Booking({ pkg, setPkg, karpit, setKarpit }) {
             <label className="nd-hp" aria-hidden="true">
               Weboldal<input name="weboldal" tabIndex={-1} autoComplete="off" />
             </label>
-            <label className="nd-check">
-              <input type="checkbox" required />
-              <span>Elolvastam az <a href="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>. *</span>
-            </label>
             {state === 'error' ? (
               <p className="nd-err" role="alert">
                 Valami hiba történt a küldéskor. Kérlek, próbáld újra, vagy hívj: {PHONE_DISPLAY}.
