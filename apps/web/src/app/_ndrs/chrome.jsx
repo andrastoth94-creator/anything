@@ -92,7 +92,6 @@ export function Footer() {
         <div className="nd-foot-bottom">
           <Logo color="#fff" />
           <span>© {new Date().getFullYear()} ndrs, prémium mobil autókozmetika</span>
-          <a href="/adatkezeles">Adatkezelési tájékoztató</a>
         </div>
       </div>
     </footer>

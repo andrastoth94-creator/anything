@@ -34,15 +34,7 @@ export function homeMeta() {
 }
 
 
-export function privacyMeta() {
-  return [
-    { title: 'Adatkezelési tájékoztató | ndrs' },
-    { name: 'description', content: 'Az ndrs prémium mobil autókozmetika adatkezelési tájékoztatója.' },
-    { tagName: 'link', rel: 'canonical', href: `${SITE_URL}/adatkezeles` },
-  ];
-}
-
-// A gyökér útvonal meta függvénye: az oldal címét és leírását az útvonal alapján adja.
-export function routeMeta(pathname = '/') {
-  return pathname.replace(/\/+$/, '') === '/adatkezeles' ? privacyMeta() : homeMeta();
+// A gyökér útvonal meta függvénye: az oldal címét és leírását adja.
+export function routeMeta() {
+  return homeMeta();
 }
