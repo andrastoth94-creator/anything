@@ -4,5 +4,5 @@ export default {
 	appDirectory: './src/app',
 	ssr: false,
 	basename: '/',
-	prerender: ['/'],
+	prerender: ['/', '/adatkezeles'],
 } satisfies Config;
