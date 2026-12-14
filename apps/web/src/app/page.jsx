@@ -1,581 +1,557 @@
-"use client";
+import { useEffect, useState } from 'react';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/inter-tight/wght.css';
+import './_ndrs/ndrs.css';
+import { CallButton, Footer, Header, InstagramIcon, PhoneIcon } from './_ndrs/chrome';
+import { BEHOLD_FEED_ID, BOOKING_ENDPOINT, INSTAGRAM_URL, PHONE_DISPLAY, PHONE_TEL } from './_ndrs/config';
+import { LOGO_ARC, LOGO_LETTERS } from './_ndrs/logo';
 
-import { useState } from "react";
-import { motion } from "motion/react";
-import {
-  Sparkles,
-  Droplets,
-  Car,
-  Calendar,
-  ChevronDown,
-  Phone,
-  Mail,
-  MapPin,
-} from "lucide-react";
+const AREAS = ['Budai kerületek', 'Budaörs', 'Törökbálint', 'Budakeszi', 'Páty', 'Telki', 'Tatabánya', 'Tata', 'Oroszlány'];
 
-export default function HomePage() {
-  const [openFaq, setOpenFaq] = useState(null);
+const PAIRS = [
+  { title: 'Belső takarítás, utastér', before: 3, after: 4 },
+  { title: 'Külső mosás, csomagtartó fedele', before: 1, after: 2 },
+  { title: 'Külső mosás, hátsó lökhárító', before: 5, after: 6 },
+  { title: 'Külső mosás, hátsó szélvédő', before: 9, after: 10 },
+];
 
-  const packages = [
-    {
-      icon: <Sparkles className="w-8 h-8" />,
-      name: "Flash Shine",
-      subtitle: "Külső mosás",
-      price: "10.000",
-      features: [
-        "Karcmentes mosás",
-        "Felnik, karosszériaelemek és gumifelületek tisztítása",
-        "Bogár/rovar maradványok takarítása",
-      ],
-    },
-    {
-      icon: <Droplets className="w-8 h-8" />,
-      name: "Inner Glow",
-      subtitle: "Belső takarítás",
-      price: "20.000",
-      features: [
-        "Porszívózás, textil felületek tisztítása",
-        "Bőr és műanyag felületek tisztítása és ápolása",
-        "Ablakok belső tisztítása",
-      ],
-    },
-    {
-      icon: <Car className="w-8 h-8" />,
-      name: "Total Care",
-      subtitle: "Külső & belső",
-      price: "40.000",
-      features: [
-        "Teljes külső mosás + wax + gumiápolás",
-        "Belső bőrtisztítás, műanyagok ápolása",
-        "Porszívózás, szőnyegek, ablakok tisztítása",
-      ],
-      popular: true,
-    },
-    {
-      icon: <Calendar className="w-8 h-8" />,
-      name: "Maintenance Pass",
-      subtitle: "Bérlet",
-      price: "145.000",
-      features: [
-        "4 alkalmas autókozmetikai bérlet",
-        "Külső/belső takarítás",
-        "60 napig felhasználható",
-      ],
-    },
+const IG_PHOTOS = [4, 2, 6, 10, 3, 5];
+
+const PACKAGES = [
+  {
+    id: 'flash',
+    name: 'Flash Shine',
+    kind: 'Külső mosás',
+    short: 'Külső',
+    price: '10 000 Ft',
+    items: ['Karcmentes kézi mosás', 'Felnik, gumik és műanyagok tisztítása', 'Bogár- és rovarmaradányok eltávolítása'],
+  },
+  {
+    id: 'inner',
+    name: 'Inner Glow',
+    kind: 'Belső takarítás',
+    short: 'Belső',
+    price: '20 000 Ft',
+    items: ['Porszívózás, textilfelületek tisztítása', 'Bőr- és műanyagfelületek ápolása', 'Ablakok belső tisztítása'],
+  },
+  {
+    id: 'total',
+    name: 'Total Care',
+    kind: 'Külső és belső',
+    short: 'Külső és belső',
+    price: '40 000 Ft',
+    popular: true,
+    items: ['Teljes külső mosás, wax és gumiápolás', 'Bőrtisztítás, műanyagok ápolása', 'Porszívózás, szőnyegek és ablakok'],
+  },
+];
+
+const FAQ = [
+  {
+    q: 'Kézi, karcmentes a mosás?',
+    a: 'Igen, minden autót kézzel, karcmentes technikával tisztítok. Erősen szennyezett autónál a tisztítás több időt és extra munkát igényelhet, ami felárral járhat. Ilyenkor kérlek, jelezd előre a foglaláskor.',
+  },
+  {
+    q: 'Mire van szükség a helyszíni mosáshoz?',
+    a: 'Az autó minden oldalán körülbelül másfél méter szabad hely kell, hogy az ajtókat kényelmesen ki tudjam nyitni. Hideg időben és esőben is vállalok mosást, ilyenkor viszont fedett beálló vagy garázs szükséges.',
+  },
+  {
+    q: 'Kárpittisztítást is vállalsz?',
+    a: 'Igen, kárpittisztító géppel dolgozom. Bármelyik csomag mellé kérheted extraként, az ára 10 000 Ft-tól indul. Mivel az ár és az időigény a kárpit állapotától függ, a részleteket mindig telefonon egyeztetem veled. A bőrfelületek tisztítása a belső takarítás része.',
+  },
+  {
+    q: 'Hogyan tudok időpontot foglalni?',
+    a: BOOKING_ENDPOINT
+      ? `Töltsd ki a foglalási űrlapot itt az oldalon, és 24 órán belül visszahívlak. Ha sietős, hívj bátran a ${PHONE_DISPLAY}-as számon.`
+      : `Hívj bátran a ${PHONE_DISPLAY}-as számon, és telefonon egyeztetjük az időpontot. Az online foglalási űrlap hamarosan indul.`,
+  },
+  {
+    q: 'Milyen területen dolgozol?',
+    a: 'Elsősorban Budapesten, a budai kerületekben dolgozom, de a környező településekre is szívesen kimegyek. Ha máshol vagy, írj vagy hívj, és egyeztessünk.',
+  },
+];
+
+const img = (n) => `/images/${n}.jpeg`;
+
+/* ---------- Nyitókép ---------- */
+
+function Hero() {
+  return (
+    <section id="top" className="nd-hero">
+      <div className="nd-hero-in">
+        <p className="nd-kicker up">
+          <span>Prémium mobil autókozmetika</span>
+          <span className="dot" aria-hidden="true">·</span>
+          <span>Budapest és környéke</span>
+        </p>
+        <h1 className="nd-h1 up" style={{ animationDelay: '.5s' }}>Ragyogó autó, anélkül hogy kimozdulnál.</h1>
+        <p className="nd-hero-p up" style={{ animationDelay: '.7s' }}>
+          Odamegyek hozzád otthonra vagy a munkahelyedre, és kézzel, karcmentesen rendbe teszem az autódat kívül-belül.
+        </p>
+        <div className="nd-cta">
+          <svg className="nd-hlogo" viewBox="141.5 220 243.5 61" aria-hidden="true">
+            <g opacity="0.06">
+              <path d={LOGO_LETTERS} fill="#16181B" style={{ animation: 'nd-fadein 1.6s ease .2s both' }} />
+            </g>
+            <path
+              d={LOGO_ARC}
+              fill="none"
+              stroke="#0B5F66"
+              strokeWidth="1.1"
+              strokeDasharray="171"
+              opacity="0.35"
+              style={{ animation: 'nd-draw 2.2s cubic-bezier(.6,0,.2,1) .3s both' }}
+            />
+            <path
+              d={LOGO_ARC}
+              fill="none"
+              stroke="#2BB3BD"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeDasharray="22 200"
+              style={{ animation: 'nd-streak 3.6s cubic-bezier(.45,0,.25,1) 2.4s infinite both' }}
+            />
+          </svg>
+          <div className="nd-cta-btns up" style={{ animationDelay: '.9s' }}>
+            <a className="nd-btn nd-btn--dark" href="#foglalas">Időpontot foglalok</a>
+            <a className="nd-btn nd-btn--outline" href="#csomagok">Árak 10 000 Ft-tól</a>
+          </div>
+        </div>
+        <div className="nd-trust up" style={{ animationDelay: '1.1s' }}>
+          <span><b>Kézi</b>, karcmentes mosás</span>
+          <span><b>Hozzád</b> megyek</span>
+          <span><b>618</b> követő az Instagramon</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Előtte és utána ---------- */
+
+function BeforeAfter({ pair, index }) {
+  const [pos, setPos] = useState(50);
+  const [touched, setTouched] = useState(false);
+  const delay = { animationDelay: `-${index * 1.6}s` };
+  const move = (e) => {
+    setPos(Number(e.target.value));
+    setTouched(true);
+  };
+  return (
+    <div className={`nd-ba${touched ? '' : ' nd-ba--auto'}`}>
+      <img src={img(pair.after)} alt={`${pair.title}, utána`} loading="lazy" decoding="async" />
+      <img
+        className="nd-ba-before"
+        src={img(pair.before)}
+        alt={`${pair.title}, előtte`}
+        loading="lazy"
+        decoding="async"
+        style={touched ? { clipPath: `inset(0 ${100 - pos}% 0 0)` } : delay}
+      />
+      <div className="nd-ba-line" style={touched ? { transform: `translateX(${pos}%)` } : delay}>
+        <i />
+        <span className="nd-ba-knob">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16181B" strokeWidth="2" aria-hidden="true">
+            <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
+          </svg>
+        </span>
+      </div>
+      <span className="nd-ba-tag nd-ba-tag--b">Előtte</span>
+      <span className="nd-ba-tag nd-ba-tag--a">Utána</span>
+      <input type="range" min="0" max="100" value={pos} onInput={move} onChange={move} aria-label={`${pair.title}: előtte és utána`} />
+    </div>
+  );
+}
+
+function BeforeAfterSection() {
+  return (
+    <section id="elotte-utana" className="nd-white nd-sec">
+      <div className="nd-wrap">
+        <div className="nd-ba-list">
+          <div className="nd-head">
+            <h2 className="nd-h2">Előtte és utána</h2>
+            <p className="nd-lead">Húzd el a képet, és nézd meg a különbséget.</p>
+          </div>
+          {PAIRS.map((p, i) => (
+            <BeforeAfter key={p.title} pair={p} index={i} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Marquee() {
+  const row = (k) =>
+    AREAS.flatMap((a) => [
+      <span key={`${k}${a}`}>{a}</span>,
+      <span key={`${k}${a}-s`} className="s">✦</span>,
+    ]);
+  return (
+    <div className="nd-mq" aria-label={`Szolgáltatási terület: ${AREAS.join(', ')}`}>
+      <div className="nd-mq-track" aria-hidden="true">
+        {row('a')}
+        {row('b')}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Így működik ---------- */
+
+const CAR = 'M10 88 L14 74 Q18 66 28 64 L44 62 Q52 52 64 52 L86 52 Q96 52 104 62 L116 64 Q124 66 124 76 L124 88 Z';
+const WIN = 'M52 62 Q57 56 65 56 L84 56 Q92 56 97 62 Z';
+const STAR = 'M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z';
+const a9 = (name, extra = {}) => ({ animationName: name, ...extra });
+
+function Wheels() {
+  return (
+    <>
+      <circle cx="36" cy="90" r="9" fill="#16181B" stroke="#fff" strokeWidth="3" />
+      <circle cx="102" cy="90" r="9" fill="#16181B" stroke="#fff" strokeWidth="3" />
+    </>
+  );
+}
+
+function StepForm() {
+  return (
+    <svg viewBox="0 0 160 120" role="img" aria-label="Űrlap kitöltése">
+      <rect x="40" y="8" width="80" height="104" rx="12" fill="#fff" stroke="#16181B" strokeWidth="2" />
+      <rect x="52" y="20" width="36" height="6" rx="3" fill="#16181B" />
+      {[36, 52, 68].map((y, i) => (
+        <g key={y}>
+          <rect x="52" y={y} width="56" height="9" rx="4.5" fill="#EFEDE8" />
+          <rect className="a9" x="52" y={y} width={[56, 40, 48][i]} height="9" rx="4.5" fill="#7FD3D9" style={a9(`nd-f${i + 1}`, { transformOrigin: 'left' })} />
+        </g>
+      ))}
+      <rect className="a9" x="52" y="86" width="56" height="16" rx="8" fill="#D5D2CB" style={a9('nd-bt')} />
+      <path className="a9" d="M73 94 l4 4 l8 -8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="20" style={a9('nd-ck')} />
+    </svg>
+  );
+}
+
+function StepDrive() {
+  return (
+    <svg viewBox="0 0 160 120" role="img" aria-label="Autó érkezik a helyszínre">
+      <line x1="6" y1="104" x2="154" y2="104" stroke="#D5D2CB" strokeWidth="2" strokeDasharray="6 6" />
+      <g className="a9" style={a9('nd-pin')}>
+        <path d="M140 30 a9 9 0 0 1 9 9 c0 7 -9 16 -9 16 s-9 -9 -9 -16 a9 9 0 0 1 9 -9 z" fill="#0B5F66" />
+        <circle cx="140" cy="39" r="3.2" fill="#fff" />
+      </g>
+      <g className="a9" style={a9('nd-car')}>
+        <g transform="translate(-4 13) scale(0.9)">
+          <path d={CAR} fill="#16181B" />
+          <path d={WIN} fill="#fff" opacity="0.85" />
+          <Wheels />
+        </g>
+      </g>
+      <g className="a9" style={a9('nd-ppl')}>
+        <circle cx="126" cy="72" r="5.5" fill="#16181B" />
+        <rect x="119.5" y="80" width="13" height="22" rx="6.5" fill="#0B5F66" />
+      </g>
+    </svg>
+  );
+}
+
+function StepShine() {
+  return (
+    <svg viewBox="0 0 160 120" role="img" aria-label="Csillogó, tiszta autó">
+      <defs>
+        <clipPath id="ndShineClip">
+          <path transform="translate(16 6) scale(0.95)" d={CAR} />
+        </clipPath>
+      </defs>
+      <line x1="6" y1="104" x2="154" y2="104" stroke="#D5D2CB" strokeWidth="2" />
+      <g transform="translate(16 6) scale(0.95)">
+        <path d={CAR} fill="#0B5F66" />
+        <path d={WIN} fill="#fff" opacity="0.9" />
+        <Wheels />
+      </g>
+      <g clipPath="url(#ndShineClip)">
+        <rect className="a9" x="0" y="30" width="16" height="80" fill="#fff" opacity="0.55" transform="skewX(-20)" style={a9('nd-shine', { animationTimingFunction: 'linear' })} />
+      </g>
+      {[
+        ['translate(34 34)', 0],
+        ['translate(80 22) scale(1.3)', 0.25],
+        ['translate(128 36)', 0.5],
+      ].map(([t, d]) => (
+        <g key={t} transform={t}>
+          <path className="a9" d={STAR} fill="#2BB3BD" style={a9('nd-spk', { transformOrigin: 'center', animationDelay: `${d}s` })} />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function Process() {
+  const steps = [
+    { n: 1, delay: 0, Svg: StepForm, title: 'Időpontfoglalás', text: 'Kitöltöd az űrlapot, én pedig visszahívlak, és egyeztetjük az időpontot.' },
+    { n: 2, delay: 3, Svg: StepDrive, title: 'Odamegyek hozzád', text: 'Mindent viszek magammal, neked csak egy kis helyet kell biztosítanod.' },
+    { n: 3, delay: 6, Svg: StepShine, title: 'Átveszed tisztán', text: 'A munka végén ragyogó autót veszel át.' },
   ];
+  return (
+    <section id="igy-mukodik" className="nd-bb">
+      <div className="nd-wrap nd-sec" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 48 }}>
+        <div className="nd-head">
+          <h2 className="nd-h2">Így működik</h2>
+          <p className="nd-lead">Három lépés, és az autód újra ragyog.</p>
+        </div>
+        <div className="nd-proc">
+          <div className="nd-prog"><i /></div>
+          <ol className="nd-steps" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+            {steps.map(({ n, delay, Svg, title, text }) => (
+              <li key={n} className="nd-step" style={{ animationDelay: `${delay}s` }}>
+                <span className="nd-step-n" style={{ animationDelay: `${delay}s` }}>{n}</span>
+                <Svg />
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-  const faqs = [
-    {
-      question: "Kézi mosás – karcmentes tisztítás?",
-      answer:
-        "Minden autót alapvetően kézi, karcmentes technikával tisztítunk. Erősen szennyezett járművek esetén a tisztítás több időt és extra munkát igényelhet, ami feláras lehet. Ilyen esetekben kérjük, előre jelezd a foglaláskor.",
-    },
-    {
-      question: "Mire van szükség a helyszíni mosáshoz?",
-      answer:
-        "A megfelelő munkavégzéshez az autónak körülbelül 1–1,5 méter szabad helyre van szüksége minden oldalon, hogy az ajtók kényelmesen nyithatók legyenek. Hideg időben és esőben is vállalunk mosást, de ilyen esetekben fedett beálló vagy garázs biztosítása szükséges.",
-    },
-    {
-      question: "Kárpittisztítást is vállalsz?",
-      answer:
-        "Belső takarítás során a kárpitokat korlátozott mértékben tudjuk tisztítani, mivel nem ipari takarítógéppel dolgozunk. Erősebb szennyeződések esetén előzetes egyeztetés szükséges, hogy pontosan meg tudjuk mondani, mit tudunk vállalni. Bőrfelületek esetében nincs ilyen probléma.",
-    },
-    {
-      question: "Hogyan tudok időpontot foglalni?",
-      answer:
-        'A „Foglalj most" gombra kattintva VAGY e-mailben VAGY telefonon.',
-    },
-    {
-      question: "Milyen területen dolgozol?",
-      answer:
-        "Elsősorban az alábbi területeken vállalunk mobil autókozmetikai szolgáltatást: Budapest: II., III., XI. kerület Budapesten kívül: Budaörs, Törökbálint, Budakeszi, Páty, Telki, Tatabánya, Tata, Oroszlány. Más helyszín esetén kérj egyedi egyeztetést.",
-    },
-  ];
+/* ---------- Csomagok ---------- */
 
-  const galleryImages = [
-    {
-      id: 1,
-      url: "/images/1.jpeg",
-      alt: "Külső mosás előtt",
-      label: "ELŐTTE",
-    },
-    {
-      id: 2,
-      url: "/images/2.jpeg",
-      alt: "Külső mosás után",
-      label: "UTÁNA",
-    },
-    {
-      id: 3,
-      url: "/images/3.jpeg",
-      alt: "Belső takarítás előtt",
-      label: "ELŐTTE",
-    },
-    {
-      id: 4,
-      url: "/images/4.jpeg",
-      alt: "Belső takarítás után",
-      label: "UTÁNA",
-    },
-    {
-      id: 5,
-      url: "/images/5.jpeg",
-      alt: "Külső mosás előtt",
-      label: "ELŐTTE",
-    },
-     {
-      id: 6,
-      url: "/images/6.jpeg",
-      alt: "Külső mosás után",
-      label: "UTÁNA",
-    },
-    {
-      id: 7,
-      url: "/images/7.jpeg",
-      alt: "Belső takarítás előtt",
-      label: "ELŐTTE",
-    },
-    {
-      id: 8,
-      url: "/images/8.jpeg",
-      alt: "Belső takarítás után",
-      label: "UTÁNA",
-    },
-    {
-      id: 9,
-      url: "/images/9.jpeg",
-      alt: "Külső mosás előtt",
-      label: "ELŐTTE",
-    },
-    {
-      id: 10,
-      url: "/images/10.jpeg",
-      alt: "Külső mosás után",
-      label: "UTÁNA",
-    },
-  ];
+function Packages({ onPick, onKarpit }) {
+  return (
+    <section id="csomagok" className="nd-wrap nd-sec" style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
+      <div className="nd-head">
+        <h2 className="nd-h2">Csomagok</h2>
+        <p className="nd-lead">Ha az autó nagyon szennyezett, a felárat előre egyeztetem veled.</p>
+      </div>
+      <div className="nd-pk-grid">
+        {PACKAGES.map((p) => (
+          <div key={p.id} className={`nd-pk lift${p.popular ? ' nd-pk--dark' : ''}`}>
+            <div className="nd-pk-top">
+              <p className="nd-eyebrow">{p.kind}</p>
+              {p.popular ? <span className="nd-badge">Legnépszerűbb</span> : null}
+            </div>
+            <h3>{p.name}</h3>
+            <p className="nd-price">{p.price}</p>
+            <ul>
+              {p.items.map((it) => <li key={it}>{it}</li>)}
+            </ul>
+            <a className={`nd-btn ${p.popular ? 'nd-btn--light' : 'nd-btn--outline'}`} href="#foglalas" onClick={() => onPick(p.id)}>
+              Ezt kérem
+            </a>
+          </div>
+        ))}
+      </div>
+      <div className="nd-extra lift">
+        <p className="nd-eyebrow" style={{ color: '#0B5F66' }}>Extra · bármelyik csomag mellé</p>
+        <h3>Kárpittisztítás</h3>
+        <p className="t">
+          Kárpittisztító géppel alaposan kitisztítom az üléseket és a kárpitozott felületeket. Az ár és az időigény a kárpit
+          állapotától függ, ezért a részleteket telefonon egyeztetem veled.
+        </p>
+        <p className="nd-price" style={{ fontSize: 32 }}>10 000 Ft-tól</p>
+        <a className="nd-btn nd-btn--teal" href="#foglalas" onClick={onKarpit}>Ezt is kérem</a>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Friss munkák (Instagram) ---------- */
+
+function InstagramFeed() {
+  useEffect(() => {
+    if (!BEHOLD_FEED_ID || document.querySelector('script[data-behold]')) return;
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'https://w.behold.so/widget.js';
+    s.dataset.behold = '1';
+    document.head.append(s);
+  }, []);
+  if (BEHOLD_FEED_ID) return <behold-widget feed-id={BEHOLD_FEED_ID} />;
+  return (
+    <div className="nd-ig">
+      {IG_PHOTOS.map((n, i) => (
+        <a key={n} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label={`Instagram-bejegyzés ${i + 1}`}>
+          <img src={img(n)} alt="Munkám az Instagramon" loading="lazy" decoding="async" />
+          <span className="nd-ig-badge"><InstagramIcon size={16} /></span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Works() {
+  return (
+    <section id="munkaink" className="nd-white nd-bt">
+      <div className="nd-wrap nd-sec" style={{ display: 'flex', flexDirection: 'column', gap: 40 }}>
+        <div className="nd-head">
+          <h2 className="nd-h2">Friss munkák</h2>
+          <p className="nd-lead">A legújabb munkáim az Instagramról.</p>
+        </div>
+        <InstagramFeed />
+        <a className="nd-btn nd-btn--outline" style={{ alignSelf: 'center', background: 'transparent' }} href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">
+          Kövess Instagramon: @ndrswash
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Foglalás ---------- */
+
+function Booking({ pkg, setPkg, karpit, setKarpit }) {
+  const [state, setState] = useState('idle'); // idle | sending | sent | error
+  const chosen = PACKAGES.find((p) => p.id === pkg) || PACKAGES[2];
+
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new URLSearchParams(new FormData(form));
+    data.set('csomag', `${chosen.name} (${chosen.price})`);
+    if (karpit) data.set('karpit', 'Igen');
+    else data.delete('karpit');
+    setState('sending');
+    try {
+      await window.fetch(BOOKING_ENDPOINT, { method: 'POST', mode: 'no-cors', body: data });
+      form.reset();
+      setState('sent');
+    } catch {
+      setState('error');
+    }
+  }
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 font-[system-ui,-apple-system,BlinkMacSystemFont,'SF_Pro_Display','Segoe_UI',Roboto,sans-serif]">
-      {/* Large Logo in Top Right Corner - Fixed Position */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8 }}
-        className="fixed top-6 right-6 z-50"
-      >
-        <img
-          src="https://ucarecdn.com/c3b3882a-4a09-4260-b358-1e94e44cd635/-/format/auto/"
-          alt="NDRS Logo"
-          className="w-28 h-28 md:w-36 md:h-36 lg:w-44 lg:h-44 object-contain drop-shadow-2xl"
-        />
-      </motion.div>
-
-      {/* Hero Section with Cinematic Background Image */}
-      <section className="min-h-screen flex items-center justify-center relative overflow-hidden">
-        {/* Cinematic Car Wash Background */}
-        <div className="absolute inset-0">
-          <img
-            src="/images/polishing.jpg"
-            alt="Professional Car Detailing"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80"></div>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 0.3 }}
-          className="relative z-10 text-center px-4 max-w-5xl mx-auto"
-        >
-          <motion.h1
-            className="text-7xl md:text-9xl font-bold mb-6 tracking-tight"
-            style={{
-              background:
-                "linear-gradient(135deg, #FFFFFF 0%, #F5F5F5 50%, #E5E5E5 100%)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              fontWeight: 700,
-              letterSpacing: "-0.03em",
-            }}
-          >
-            ndrs
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.6 }}
-            className="text-2xl md:text-3xl mb-4 font-light tracking-tight text-gray-100"
-          >
-            Prémium Mobil Autókozmetika
-          </motion.p>
-
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 1, delay: 0.8 }}
-            className="text-lg md:text-xl text-gray-300 max-w-2xl mx-auto mb-12 font-light"
-          >
-            Professzionális autókozmetikai szolgáltatás ott, ahol neked a legkényelmesebb.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 1 }}
-            className="flex flex-col sm:flex-row gap-4 justify-center"
-          >
-            <motion.a
-              href="https://calendly.com/andras-toth94/idopontok"
-              target="_blank"
-              rel="noopener noreferrer"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-12 py-4 bg-white text-black font-semibold text-lg tracking-tight rounded-full hover:shadow-2xl transition-all duration-300"
-            >
-              Foglalj most
-            </motion.a>
-            <motion.a
-              href="#csomagok"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-12 py-4 bg-white/10 backdrop-blur-sm text-white font-semibold text-lg tracking-tight rounded-full border-2 border-white/30 hover:border-white hover:bg-white/20 transition-all duration-300"
-            >
-              Csomagok megtekintése
-            </motion.a>
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* About Section */}
-      <section className="py-24 px-4 bg-gray-50">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-            className="text-center"
-          >
-            <h2
-              className="text-5xl md:text-6xl font-bold mb-8 text-gray-900 tracking-tight"
-              style={{ letterSpacing: "-0.02em" }}
-            >
-              Rólunk
-            </h2>
-            <div className="w-20 h-1 bg-gray-300 mx-auto mb-12 rounded-full"></div>
-            <p className="text-xl md:text-2xl text-gray-700 leading-relaxed font-light">
-              Mobil autókozmetika prémium színvonalon, a te idődhöz igazítva. 
-              Amíg mi dolgozunk, te a számodra fontos dolgokra koncentrálhatsz.
-              Autód tapasztalt, megbízható kezekben van – precízen, kompromisszumok nélkül.
-
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Packages Section */}
-      <section id="csomagok" className="py-24 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2
-              className="text-5xl md:text-6xl font-bold mb-4 text-gray-900 tracking-tight"
-              style={{ letterSpacing: "-0.02em" }}
-            >
-              Csomagjaink
-            </h2>
-            <div className="w-20 h-1 bg-gray-300 mx-auto rounded-full"></div>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {packages.map((pkg, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 50 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                whileHover={{ y: -10 }}
-                className="relative group"
-              >
-                {pkg.popular && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.5, type: "spring" }}
-                    className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-1.5 text-sm font-semibold rounded-full shadow-lg z-10 tracking-tight"
-                  >
-                    NÉPSZERŰ
-                  </motion.div>
-                )}
-                <div
-                  className={`bg-white p-8 rounded-3xl border-2 ${pkg.popular ? "border-gray-900 shadow-xl" : "border-gray-200"} hover:border-gray-400 hover:shadow-2xl transition-all duration-300 h-full flex flex-col`}
-                >
-                  <div className="text-gray-900 mb-4 group-hover:scale-110 transition-transform duration-300">
-                    {pkg.icon}
-                  </div>
-                  <h3 className="text-2xl font-bold mb-1 tracking-tight text-gray-900">
-                    {pkg.name}
-                  </h3>
-                  <p className="text-gray-500 text-sm mb-4 font-light">
-                    {pkg.subtitle}
-                  </p>
-                  <div className="mb-6">
-                    <span className="text-5xl font-bold text-gray-900 tracking-tight">
-                      {pkg.price}
-                    </span>
-                    <span className="text-lg text-gray-500 ml-2 font-light">
-                      Ft
-                    </span>
-                  </div>
-                  <ul className="space-y-3 flex-grow">
-                    {pkg.features.map((feature, i) => (
-                      <motion.li
-                        key={i}
-                        initial={{ opacity: 0, x: -10 }}
-                        whileInView={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.1 }}
-                        viewport={{ once: true }}
-                        className="flex items-start text-gray-700 text-sm font-light leading-snug"
-                      >
-                        <span className="text-gray-900 mr-2 font-semibold">
-                          ✓
-                        </span>
-                        <span>{feature}</span>
-                      </motion.li>
-                    ))}
-                  </ul>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Gallery Section */}
-      <section className="py-24 px-4 bg-gray-50">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2
-              className="text-5xl md:text-6xl font-bold mb-4 text-gray-900 tracking-tight"
-              style={{ letterSpacing: "-0.02em" }}
-            >
-              Munkáink
-            </h2>
-            <div className="w-20 h-1 bg-gray-300 mx-auto mb-6 rounded-full"></div>
-            <p className="text-xl text-gray-600 font-light">Előtte & utána</p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            {galleryImages.map((image, index) => (
-              <motion.div
-                key={image.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                whileHover={{ scale: 1.02 }}
-                className="relative group"
-              >
-                <div className="relative aspect-video rounded-3xl overflow-hidden border-2 border-gray-200 hover:border-gray-400 transition-all duration-300 shadow-lg hover:shadow-2xl">
-                  <img
-                    src={image.url}
-                    alt={image.alt}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent"></div>
-                  <div className="absolute top-4 right-4 bg-white text-black px-4 py-2 rounded-full font-semibold text-sm shadow-lg tracking-tight">
-                    {image.label}
-                  </div>
-                  <div className="absolute bottom-4 left-4 text-white font-semibold text-lg drop-shadow-lg tracking-tight">
-                    {image.alt}
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ Section */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2
-              className="text-5xl md:text-6xl font-bold mb-4 text-gray-900 tracking-tight"
-              style={{ letterSpacing: "-0.02em" }}
-            >
-              Gyakran Ismételt Kérdések
-            </h2>
-            <div className="w-20 h-1 bg-gray-300 mx-auto rounded-full"></div>
-          </motion.div>
-
-          <div className="space-y-4">
-            {faqs.map((faq, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                viewport={{ once: true }}
-                className="bg-white border-2 border-gray-200 rounded-3xl overflow-hidden hover:border-gray-300 hover:shadow-lg transition-all duration-300"
-              >
-                <button
-                  onClick={() => setOpenFaq(openFaq === index ? null : index)}
-                  className="w-full px-8 py-6 flex items-center justify-between text-left hover:bg-gray-50 transition-colors duration-200"
-                >
-                  <span className="text-lg font-semibold pr-4 text-gray-900 tracking-tight">
-                    {faq.question}
-                  </span>
-                  <motion.div
-                    animate={{ rotate: openFaq === index ? 180 : 0 }}
-                    transition={{ duration: 0.3 }}
-                  >
-                    <ChevronDown className="w-6 h-6 text-gray-900 flex-shrink-0" />
-                  </motion.div>
-                </button>
-                <motion.div
-                  initial={false}
-                  animate={{
-                    height: openFaq === index ? "auto" : 0,
-                    opacity: openFaq === index ? 1 : 0,
-                  }}
-                  transition={{ duration: 0.3 }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-8 pb-6 text-gray-700 leading-relaxed font-light">
-                    {faq.answer}
-                  </div>
-                </motion.div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-32 px-4 relative overflow-hidden bg-gray-900">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="max-w-4xl mx-auto text-center relative z-10"
-        >
-          <h2
-            className="text-4xl md:text-6xl font-bold mb-6 text-white tracking-tight"
-            style={{ letterSpacing: "-0.02em" }}
-          >
-            Készen állsz a prémium élményre?
-          </h2>
-          <p className="text-xl md:text-2xl text-gray-300 mb-12 font-light">
-            Foglalj időpontot még ma és tapasztald meg a különbséget!
+    <section id="foglalas" className="nd-white nd-bt">
+      <div className="nd-wrap nd-sec" style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 40 }}>
+        <div className="nd-head">
+          <h2 className="nd-h2">Foglalj időpontot</h2>
+          <p className="nd-lead">
+            Írd meg, milyen autóról van szó és mire van szükséged. 24 órán belül visszahívlak, és egyeztetjük a pontos időpontot.
           </p>
-          <motion.a
-            href="https://calendly.com/andras-toth94/idopontok"
-            target="_blank"
-            rel="noopener noreferrer"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-block px-12 py-5 bg-white text-black font-semibold text-xl tracking-tight rounded-full hover:shadow-2xl transition-all duration-300"
-          >
-            Foglalj most
-          </motion.a>
-        </motion.div>
-      </section>
-
-      {/* Footer */}
-      <footer className="py-16 px-4 bg-black text-white border-t border-gray-800">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col items-center mb-12">
-            <img
-              src="https://ucarecdn.com/c3b3882a-4a09-4260-b358-1e94e44cd635/-/format/auto/"
-              alt="NDRS Logo"
-              className="w-20 h-20 object-contain mb-4 opacity-90"
-            />
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 mb-12 text-center md:text-left">
-            <div>
-              <h3 className="text-gray-300 font-semibold mb-4 text-lg tracking-tight">
-                Szolgáltatási Területek
-              </h3>
-              <p className="text-gray-500 text-sm leading-relaxed font-light">
-                Budapest: II., III., XI. kerület
-                <br />
-                Budaörs, Törökbálint, Budakeszi
-                <br />
-                Páty, Telki, Tatabánya, Tata, Oroszlány
-              </p>
-            </div>
-
-            <div>
-              <h3 className="text-gray-300 font-semibold mb-4 text-lg tracking-tight">
-                Gyors Linkek
-              </h3>
-              <ul className="space-y-2 text-gray-500 text-sm font-light">
-                <li>
-                  <a
-                    href="#csomagok"
-                    className="hover:text-white transition-colors"
-                  >
-                    Csomagok
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://calendly.com/andras-toth94/idopontok"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-white transition-colors"
-                  >
-                    Időpontfoglalás
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-gray-300 font-semibold mb-4 text-lg tracking-tight">
-                Kapcsolat
-              </h3>
-              <div className="space-y-2 text-gray-500 text-sm font-light">
-                <p className="flex items-center justify-center md:justify-start gap-2">
-                  <MapPin className="w-4 h-4" />
-                  0630 978 2818
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 pt-8 text-center">
-            <p className="text-gray-600 text-sm font-light">
-              © 2026 ndrs - Prémium Mobil Autókozmetika. Minden jog fenntartva.
-            </p>
-          </div>
         </div>
-      </footer>
+
+        {!BOOKING_ENDPOINT ? (
+          <div className="nd-done">
+            <PhoneIcon size={40} />
+            <h3 style={{ fontSize: 26 }}>Az online foglalás hamarosan indul</h3>
+            <p style={{ color: '#3D4147', fontSize: 17 }}>Addig hívj bátran, és telefonon egyeztetjük az időpontot.</p>
+            <a className="nd-btn nd-btn--dark" href={`tel:${PHONE_TEL}`}>{PHONE_DISPLAY}</a>
+          </div>
+        ) : state === 'sent' ? (
+          <div className="nd-done up" role="status">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0B5F66" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M7 12.5l3.2 3.2L17 9" />
+            </svg>
+            <h3 style={{ fontSize: 28 }}>Köszönöm, megkaptam!</h3>
+            <p style={{ color: '#3D4147', fontSize: 17 }}>24 órán belül visszahívlak a megadott számon, és megbeszéljük a részleteket.</p>
+            <button type="button" className="nd-btn nd-btn--outline nd-btn--sm" onClick={() => setState('idle')}>Új foglalás</button>
+          </div>
+        ) : (
+          <form className="nd-form" onSubmit={submit}>
+            <fieldset>
+              <legend>Melyik csomagot kéred? *</legend>
+              <div className="nd-g3">
+                {PACKAGES.map((p) => (
+                  <button key={p.id} type="button" className="nd-pick" aria-pressed={p.id === chosen.id} onClick={() => setPkg(p.id)}>
+                    <b>{p.name}</b>
+                    <span>{p.short}, {p.price}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <label className="nd-check nd-check--box">
+              <input type="checkbox" name="karpit" checked={karpit} onChange={(e) => setKarpit(e.target.checked)} />
+              <span><b>Kárpittisztítást is kérek</b> (10 000 Ft-tól). A részleteket telefonon egyeztetem veled.</span>
+            </label>
+            <div className="nd-g2">
+              <label className="nd-label">Neved *<input className="nd-fld" name="nev" required autoComplete="name" placeholder="Kovács Anna" /></label>
+              <label className="nd-label">Telefonszámod *<input className="nd-fld" name="telefon" type="tel" required autoComplete="tel" placeholder="06 30 123 4567" /></label>
+              <label className="nd-label">Milyen autóról van szó? *<input className="nd-fld" name="auto" required placeholder="pl. Lexus RX" /></label>
+              <label className="nd-label">Rendszám *<input className="nd-fld" name="rendszam" required placeholder="ABC123" style={{ textTransform: 'uppercase' }} /></label>
+              <label className="nd-label">Melyik nap lenne jó?<input className="nd-fld" name="nap" type="date" /></label>
+              <label className="nd-label">
+                Napszak
+                <select className="nd-fld" name="napszak" defaultValue="Mindegy">
+                  <option>Délelőtt</option>
+                  <option>Kora délután</option>
+                  <option>Késő délután</option>
+                  <option>Mindegy</option>
+                </select>
+              </label>
+            </div>
+            <label className="nd-label">Hova menjek? *<input className="nd-fld" name="helyszin" required autoComplete="street-address" placeholder="pl. Budaörs, Szabadság út 12." /></label>
+            <label className="nd-label">
+              Megjegyzés
+              <textarea className="nd-fld" name="megjegyzes" rows={4} style={{ resize: 'vertical' }} placeholder="Bármi, amiről jó, ha tudok: kutyaszőr, nagyon koszos belső, kapukód…" />
+            </label>
+            <label className="nd-hp" aria-hidden="true">
+              Weboldal<input name="weboldal" tabIndex={-1} autoComplete="off" />
+            </label>
+            <label className="nd-check">
+              <input type="checkbox" required />
+              <span>Elolvastam az <a href="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>. *</span>
+            </label>
+            {state === 'error' ? (
+              <p className="nd-err" role="alert">
+                Valami hiba történt a küldéskor. Kérlek, próbáld újra, vagy hívj: {PHONE_DISPLAY}.
+              </p>
+            ) : null}
+            <div className="nd-submit-row">
+              <p style={{ fontSize: 15, color: '#4A4F56' }}>
+                A választásod: <b style={{ color: '#16181B' }}>{chosen.name}, {chosen.price}</b>
+                {karpit ? <b style={{ color: '#0B5F66' }}> + kárpittisztítás</b> : null}
+              </p>
+              <button type="submit" className="nd-btn nd-btn--dark" disabled={state === 'sending'}>
+                {state === 'sending' ? 'Küldés…' : 'Foglalás elküldése'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- GYIK ---------- */
+
+function Faq() {
+  return (
+    <section id="gyik" className="nd-bt">
+      <div className="nd-wrap nd-sec">
+        <div className="nd-faq">
+          <h2 className="nd-h2" style={{ textAlign: 'center', paddingBottom: 8 }}>Gyakori kérdések</h2>
+          {FAQ.map((f) => (
+            <div key={f.q} className="nd-faq-item">
+              <h3>{f.q}</h3>
+              <p>{f.a}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
+  const [pkg, setPkg] = useState('total');
+  const [karpit, setKarpit] = useState(false);
+  useEffect(() => {
+    document.documentElement.lang = 'hu';
+  }, []);
+  return (
+    <div className="nd">
+      <Header />
+      <main>
+        <Hero />
+        <BeforeAfterSection />
+        <Marquee />
+        <Process />
+        <Packages onPick={setPkg} onKarpit={() => setKarpit(true)} />
+        <Works />
+        <Booking pkg={pkg} setPkg={setPkg} karpit={karpit} setKarpit={setKarpit} />
+        <Faq />
+      </main>
+      <Footer />
+      <CallButton />
     </div>
   );
 }
