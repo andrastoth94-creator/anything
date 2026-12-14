@@ -20,6 +20,8 @@ import {
   Component,
 } from 'react';
 import './global.css';
+// @ts-ignore
+import { routeMeta } from './_ndrs/seo';
 
 import { toPng } from 'html-to-image';
 import fetch from '@/__create/fetch';
@@ -33,6 +35,8 @@ import { useSandboxStore } from '../__create/hmr-sandbox-store';
 import type { Route } from './+types/root';
 
 export const links = () => [];
+
+export const meta = ({ location }: { location: { pathname: string } }) => routeMeta(location?.pathname);
 
 if (globalThis.window && globalThis.window !== undefined) {
   globalThis.window.fetch = fetch;
@@ -452,12 +456,13 @@ export function Layout({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
   return (
-    <html lang="en">
+    <html lang="hu">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         {import.meta.hot ? (
           <>
             <script type="module" src="/src/__create/dev-error-overlay.js"></script>
@@ -472,7 +477,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <Toaster position="bottom-right" />
         <ScrollRestoration />
         <Scripts />
-        <script src="https://kit.fontawesome.com/2c15cc0cc7.js" crossOrigin="anonymous" async />
       </body>
     </html>
   );
